@@ -1,6 +1,7 @@
 from transformers import TrainingArguments, EarlyStoppingCallback
 import torch
 
+# construir los argumentos de entrenamiento para el modelo audio
 def build_training_args(cfg):
 
     return TrainingArguments(

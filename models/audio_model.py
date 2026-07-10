@@ -1,5 +1,6 @@
 from transformers import WavLMForSequenceClassification, AutoFeatureExtractor
 
+# carga el modelo de audio WavLM
 def build_audio_model(cfg):
     model = WavLMForSequenceClassification.from_pretrained(
         cfg.MODEL_NAME,
@@ -13,6 +14,7 @@ def build_audio_model(cfg):
     return model
 
 
+# configurar los parámetros de fine tuning del modelo de audio
 def configure_trainable_parameters(model, cfg):
     for param in model.wavlm.parameters():
         param.requires_grad = False
@@ -27,8 +29,10 @@ def configure_trainable_parameters(model, cfg):
 
     return model
 
+# obtener el extractor de características de audio
 def get_extractor(model_name):
     return AutoFeatureExtractor.from_pretrained(model_name)
+
 
 def load_audio_model(cfg):
     model = WavLMForSequenceClassification.from_pretrained(

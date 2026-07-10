@@ -2,6 +2,7 @@ import torch
 import torch.nn.functional as F
 from transformers import Trainer
 
+# entrenador personalizado con distintos pesos de clase para mejorar algun característica de entrenamiento
 class ImbalancedTrainer(Trainer):
     def __init__(self, *args, class_weights=None, **kwargs):
         super().__init__(*args, **kwargs)

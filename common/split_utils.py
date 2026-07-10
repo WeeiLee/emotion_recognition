@@ -1,5 +1,5 @@
 import pandas as pd
-
+# se usa para experimentos de muestreo equilibrado por idioma
 def sample_equal_by_language(df, languages, seed=42):
     groups = []
 
@@ -22,13 +22,13 @@ def sample_equal_by_language(df, languages, seed=42):
         .reset_index(drop=True)
     )
 
-
+# funcion auxiliar para agregar una columna id_persona al DataFrame
 def add_actor_id(df):
     df = df.copy()
     df["actor_id"] = df["video_name"].str.extract(r"^(\d+)")
     return df
 
-
+# excluir algunos casos no seguros de dataset de entrenamiento, personas que no sabe si son nativos
 def filter_native(df):
     exclude_ids = {"201", "202", "203", "204", "206"}
     df = add_actor_id(df)
@@ -37,7 +37,6 @@ def filter_native(df):
         df["language"].isin(["IT", "SP"])
         & (~df["actor_id"].isin(exclude_ids))
     ].reset_index(drop=True)
-
 
 def filter_en_matched_to_native(df, native_df):
     df = add_actor_id(df)

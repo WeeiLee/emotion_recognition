@@ -13,12 +13,16 @@ from common.eval_utils import compute_metrics, print_report, get_detailed_result
 def main():
 
     print("Carga de configuración...")
+    # cargar la configuración del entrenamiento de audio
     cfg = AudioConfig()
     set_seed(cfg.SEED)
+
+    # construir el modelo de audio y los argumentos de entrenamiento
     model = build_audio_model(cfg)
     training_args = build_training_args(cfg)
    
     print("\nCargando y preparando los datos...")
+    # cargar el CSV de metadatos y dividirlo en conjuntos de entrenamiento, validación y prueba
     df = load_metadata(cfg.CSV_PATH)
     train_df = df[df["split"] == "train"].copy()
     val_df = df[df["split"] == "val"].copy()
@@ -34,6 +38,7 @@ def main():
 
     feature_extractor = get_extractor(cfg.MODEL_NAME)
     
+    # crear los datasets de audio para entrenamiento, validación y prueba
     train_dataset = LMDBAudioEmotionDataset(
         train_df,
         cfg.LMDB_PATH,
@@ -85,18 +90,22 @@ def main():
 
     preds = trainer.predict(test_dataset)
     y_true, y_pred = get_detailed_result(preds)
-    
+
+    # imprimir el informe de clasificación y guardar las predicciones en un CSV    
     print_report(y_true, y_pred)
     save_predictions(test_df, y_true, y_pred, cfg)
     draw_confusion_matrix(y_true, y_pred, cfg)
 
+    # guardar el mejor modelo y el extractor de características
     trainer.save_model(f"{cfg.OUTPUT_DIR}/best_model")
     feature_extractor.save_pretrained(f"{cfg.OUTPUT_DIR}/best_model")
     print("\nSaved model to:", f"{cfg.OUTPUT_DIR}/best_model")
     
+    # liberar memoria
     del model
     del trainer
     gc.collect()
+    
 
 if __name__ == "__main__":
     print("Iniciando el script de entrenamiento de audio...")

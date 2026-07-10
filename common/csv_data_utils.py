@@ -6,7 +6,7 @@ import pandas as pd
 from collections import Counter
 from pathlib import Path
 
-
+# cargar el CSV de metadatos de audio y devolver un DataFrame limpio
 def load_metadata(csv_path):
     df = pd.read_csv(csv_path)
 
@@ -40,7 +40,7 @@ def load_metadata(csv_path):
 
     return df
 
-
+# verificar el leak de personas entre los splits
 def check_split_leakage(train_df, val_df, test_df):
     train_persons = set(train_df["person_id"])
     val_persons = set(val_df["person_id"])
@@ -62,7 +62,7 @@ def print_distribution(name, df):
     print("Label distribution:", Counter(df["label"].tolist()))
     print("Language distribution:", Counter(df["language"].tolist()))
 
-
+# guardar las predicciones de prueba en un CSV
 def save_predictions(test_df, y_true, y_pred, cfg):
     test_result_df = test_df.copy()
     test_result_df["y_true"] = y_true
@@ -77,11 +77,10 @@ def save_predictions(test_df, y_true, y_pred, cfg):
     return test_result_df
 
 
-
+# construir un DataFrame con los datos de video
 def build_video_dataframe(csv_path):
     df = pd.read_csv(csv_path)
 
-    # 💡 核心修改：将 language 加入必须包含的列中
     required_cols = {
         "key",
         "video_name",
@@ -120,14 +119,14 @@ def build_video_dataframe(csv_path):
             "video_name": video_name,
             "split": split_values[0],
             "label": int(label_values[0]),
-            "language": lang_values[0],  # 追踪视频关联的语种
+            "language": lang_values[0], 
             "keys": group["key"].tolist(),
             "num_frames": len(group),
         })
 
     return pd.DataFrame(video_rows)
 
-
+# construir un DataFrame multimodal combinando los datos de audio y video
 def build_multimodal_dataframe(cfg):
     audio_df = load_metadata(cfg.AUDIO_CSV_PATH)
     video_frame_df = build_video_dataframe(cfg.VIDEO_CSV_PATH)

@@ -4,7 +4,7 @@ import torch
 import torch.nn as nn
 from hsemotion.facial_emotions import HSEmotionRecognizer
 
-
+# transformer decoder para procesar secuencias de características de video
 class TemporalTransformer(nn.Module):
     def __init__(self, input_dim, d_model=256, nhead=4, num_layers=2, dropout=0.3, max_len=32, use_delta=False):
         super().__init__()
@@ -32,7 +32,7 @@ class TemporalTransformer(nn.Module):
         x = x.mean(dim=1)
         return x
 
-
+# modelo de reconocimiento de emociones a partir de video
 class VideoEmotionModel(nn.Module):
     def __init__(self, backbone, feature_dim, cfg):
         super().__init__()
@@ -46,6 +46,7 @@ class VideoEmotionModel(nn.Module):
             nn.Linear(cfg.D_MODEL, cfg.NUM_CLASSES),
         )
 
+    # extraer características de video usando el encoder de video
     def extract_features(self, frames):
         B, T, C, H, W = frames.shape
 
@@ -73,7 +74,7 @@ class VideoEmotionModel(nn.Module):
         return logits
     
 
-
+# construir el modelo de video y devolverlo junto con las transformaciones
 def build_video_model(cfg, device):
     fer = HSEmotionRecognizer(
         model_name=cfg.HSEMOTION_MODEL_NAME,

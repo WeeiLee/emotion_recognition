@@ -3,7 +3,7 @@ import torch.nn as nn
 from tqdm import tqdm
 from sklearn.metrics import accuracy_score, f1_score
 
-
+# entrenar el modelo multimodal durante una época
 def train_one_epoch(model, loader, criterion, optimizer, cfg, device):
     model.train()
 
@@ -47,7 +47,7 @@ def train_one_epoch(model, loader, criterion, optimizer, cfg, device):
 
     return avg_loss, acc, macro_f1
 
-
+# evaluar el modelo multimodal en un conjunto de validación
 @torch.no_grad()
 def evaluate(model, loader, criterion, device, desc="Val"):
     model.eval()
@@ -91,7 +91,7 @@ def evaluate(model, loader, criterion, device, desc="Val"):
 
     return avg_loss, acc, macro_f1, all_labels, all_preds, all_langs, all_vnames
 
-
+# entrenar el modelo multimodal durante varias épocas y guardar el mejor modelo según la métrica de validación
 def fit_multimodal_model(
     model,
     train_loader,

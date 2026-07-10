@@ -14,14 +14,14 @@ class MultimodalFusionModel(nn.Module):
         self.use_modality_dropout = cfg.USE_MODALITY_DROPOUT
         self.modality_dropout_p = cfg.MODALITY_DROPOUT_P
 
-        # 冻结已经训练好的 audio / video 分支
+        # se entrena solo el clasificador y las proyecciones, cogelando los pesos de los encoders de audio y video
         for p in self.audio_encoder.parameters():
             p.requires_grad = False
 
         for p in self.video_encoder.parameters():
             p.requires_grad = False
 
-        # audio: WavLM hidden size，一般是 768
+        # audio: WavLM hidden size: 768
         self.audio_proj = nn.Sequential(
             nn.Linear(cfg.AUDIO_FEATURE_DIM, cfg.PROJ_DIM),
             nn.LayerNorm(cfg.PROJ_DIM),
@@ -29,7 +29,7 @@ class MultimodalFusionModel(nn.Module):
             nn.Dropout(cfg.FUSION_DROPOUT),
         )
 
-        # video: TemporalTransformer 输出，一般是 256
+        # video: TemporalTransformer: 256
         self.video_proj = nn.Sequential(
             nn.Linear(cfg.VIDEO_FEATURE_DIM, cfg.PROJ_DIM),
             nn.LayerNorm(cfg.PROJ_DIM),
@@ -75,9 +75,12 @@ class MultimodalFusionModel(nn.Module):
             requires_grad=cfg.LEARNABLE_MODALITY_WEIGHTS,
         )
 
+    # para experimento de fusion ponderada
     def get_modality_weights(self):
         return torch.softmax(self.modality_weight_logits, dim=0)
-
+    
+    # extraer características de audio usando el encoder de audio
+    # aqui se usa mascara de atención para calcular la media ponderada de las características de audio
     def extract_audio_feature(self, input_values, attention_mask=None):
         if attention_mask is not None:
             attention_mask = attention_mask.long()
@@ -111,10 +114,12 @@ class MultimodalFusionModel(nn.Module):
 
         return audio_feat
 
+    # extraer características de video usando el encoder de video
     def extract_video_feature(self, frames):
         video_feat = self.video_encoder.extract_features(frames)
         return video_feat
 
+    # aplicar dropout de modalidad durante el entrenamiento
     def apply_modality_dropout(self, audio_proj, video_proj):
         if (
             not self.training
@@ -143,6 +148,7 @@ class MultimodalFusionModel(nn.Module):
 
         return audio_proj * keep_audio, video_proj * keep_video
 
+    # dependiendo del tipo de fusion, combinar las características de audio y video y pasar por el clasificador
     def forward(self, input_values, frames, attention_mask=None):
         with torch.no_grad():
             audio_feat = self.extract_audio_feature(input_values, attention_mask)

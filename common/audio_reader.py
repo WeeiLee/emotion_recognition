@@ -6,7 +6,7 @@ import torch.nn.functional as F
 import torchaudio
 import soundfile as sf
 
-
+#lector de audio desde LMDB con preprocesamiento
 class AudioReader:
     _ENV_CACHE = {}
 
@@ -29,6 +29,7 @@ class AudioReader:
 
         return AudioReader._ENV_CACHE[self.lmdb_path]
 
+    # cargar el audio desde LMDB y devolverlo como un tensor de PyTorch
     def load_waveform(self, key):
         env = self._init_lmdb()
 
@@ -61,6 +62,7 @@ class AudioReader:
 
         return waveform
 
+    # recortar o rellenar el audio para que tenga la longitud uniforme
     def crop_or_pad(self, audio, is_train=True):
         current_length = audio.shape[0]
         target_length = self.max_length
@@ -79,6 +81,7 @@ class AudioReader:
 
         return audio
 
+    # aplicar aumentos de datos al audio
     def augment(self, audio, is_train=True, mask=None):
         if is_train and random.random() < 0.5:
             noise = torch.randn_like(audio) * 0.005
@@ -88,6 +91,7 @@ class AudioReader:
 
         return audio
 
+    # cargar el audio preprocesado desde LMDB
     def load_processed_audio(self, key, is_train=True):
         try:
             audio = self.load_waveform(key)
@@ -100,6 +104,7 @@ class AudioReader:
 
         return audio
 
+    # recortar o rellenar el audio para que tenga la longitud uniforme y devolver una máscara
     def crop_or_pad_with_mask(self, audio, is_train=True):
         current_length = audio.shape[0]
         target_length = self.max_length
@@ -126,6 +131,7 @@ class AudioReader:
 
         return audio, mask
 
+    
     def load_processed_audio_with_mask(self, key, is_train=True):
         try:
             audio = self.load_waveform(key)

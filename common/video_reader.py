@@ -5,7 +5,7 @@ import numpy as np
 import torch
 from PIL import Image
 
-
+# lector de video desde LMDB con preprocesamiento
 class VideoReader:
     _ENV_CACHE = {}
 
@@ -27,7 +27,8 @@ class VideoReader:
             )
 
         return VideoReader._ENV_CACHE[self.lmdb_path]
-
+    
+    # obtener índices de muestreo uniforme para un clip de longitud fija
     def uniform_sample_indices(self, num_frames):
         if num_frames >= self.clip_len:
             indices = np.linspace(0, num_frames - 1, self.clip_len).astype(int)
@@ -39,6 +40,7 @@ class VideoReader:
 
         return indices
 
+    # cargar una imagen desde LMDB y devolverla como un objeto PIL
     def load_image(self, txn, key):
         raw = txn.get(str(key).encode("utf-8"))
 
@@ -52,6 +54,7 @@ class VideoReader:
 
         return img
 
+    # cargar un clip de video desde LMDB y devolverlo como un tensor de PyTorch
     def load_frames(self, keys):
         env = self._init_lmdb()
         indices = self.uniform_sample_indices(len(keys))

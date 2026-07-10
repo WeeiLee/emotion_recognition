@@ -20,18 +20,18 @@ from training.multi_trainer import fit_multimodal_model, evaluate
 
 
 def main():
+
+    # cargar la configuración del entrenamiento multimodal
     cfg = MultimodalConfig()
     set_seed(cfg.SEED)
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
+    # crear el directorio de salida
     output_dir = Path(cfg.OUTPUT_DIR)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # ======================
-    # 1. Load metadata
-    # ======================
-
+    # cargar el CSV de metadatos y construir un DataFrame multimodal combinando los datos de audio y video
     multimodal_df = build_multimodal_dataframe(cfg)
 
     train_df = multimodal_df[multimodal_df["split"] == "train"].reset_index(drop=True)
@@ -45,16 +45,12 @@ def main():
     print("VAL:", len(val_df))
     print("TEST:", len(test_df))
 
-    # ======================
-    # 2. Load pretrained audio branch
-    # ======================
+    # se carga el extractor de características de audio y el modelo de audio preentrenado
     feature_extractor = get_extractor(cfg.MODEL_NAME)
 
     audio_model = load_audio_model(cfg)
 
-    # ======================
-    # 3. Load pretrained video branch
-    # ======================
+    # se carga el modelo de video preentrenado
     video_model, video_transform = build_video_model(cfg, device)
 
     video_ckpt = torch.load(cfg.VIDEO_BEST_CHECKPOINT_PATH, map_location=device)
@@ -62,9 +58,7 @@ def main():
     video_model.to(device)
     video_model.eval()
 
-    # ======================
-    # 4. Build multimodal datasets
-    # ======================
+    # se crean los datasets multimodales para entrenamiento, validación y prueba
     train_dataset = MultimodalDataset(
         train_df,
         audio_lmdb_path=cfg.AUDIO_LMDB_PATH,
@@ -125,9 +119,7 @@ def main():
         pin_memory=True,
     )
 
-    # ======================
-    # 5. Build fusion model
-    # ======================
+    # se construye el modelo de fusión multimodal combinando los modelos de audio y video
     model = MultimodalFusionModel(
         audio_encoder=audio_model,
         video_encoder=video_model,
@@ -136,9 +128,7 @@ def main():
 
     ckpt_path = output_dir / "best_multimodal_model.pt"
 
-    # ======================
-    # 6. Train fusion model
-    # ======================
+   # entrenar el modelo multimodal 
     fit_multimodal_model(
         model=model,
         train_loader=train_loader,
@@ -148,9 +138,7 @@ def main():
         ckpt_path=ckpt_path,
     )
 
-    # ======================
-    # 7. Test best model
-    # ======================
+    # cargar el mejor modelo multimodal según la métrica de validación
     best_ckpt = torch.load(ckpt_path, map_location=device)
     model.load_state_dict(best_ckpt["model_state_dict"])
 
@@ -167,9 +155,7 @@ def main():
     print(f"\nTEST | Loss: {test_loss:.4f} | Acc: {test_acc:.4f} | Macro F1: {test_f1:.4f}")
     print_report(y_true, y_pred)
 
-    # ======================
-    # 8. Save results
-    # ======================
+    # guardar las predicciones de prueba en un archivo CSV y dibujar la matriz de confusión
     result_df = test_df.copy()
     result_df["y_true"] = y_true
     result_df["y_pred"] = y_pred
@@ -192,9 +178,7 @@ def main():
         output_dir=output_dir,
     )
 
-    # ======================
-    # 9. Clean memory
-    # ======================
+    # liberar memoria eliminando los modelos y recolectando basura
     del model
     del audio_model
     del video_model

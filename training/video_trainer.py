@@ -4,7 +4,7 @@ import torch
 import torch.nn as nn
 from sklearn.metrics import accuracy_score, f1_score
 
-
+# entrenar el modelo de video durante varias épocas y guardar el mejor modelo según la métrica de validación
 def fit_video_model(model, train_loader, val_loader, cfg, device, output_path):
     optimizer = build_optimizer(model, cfg)
     criterion = nn.CrossEntropyLoss()
@@ -42,7 +42,7 @@ def fit_video_model(model, train_loader, val_loader, cfg, device, output_path):
                 break
 
 
-
+# entrenar el modelo de video durante una época
 def train_one_epoch(model, loader, criterion, optimizer, device):
     model.train()
     total_loss = 0
@@ -72,7 +72,7 @@ def train_one_epoch(model, loader, criterion, optimizer, device):
     f1 = f1_score(all_labels, all_preds, average="macro", zero_division=0)
     return avg_loss, acc, f1
 
-
+# evaluar el modelo de video en un conjunto de validación
 @torch.no_grad()
 def evaluate(model, loader, criterion, device, desc="Val"):
     model.eval()
@@ -105,7 +105,7 @@ def evaluate(model, loader, criterion, device, desc="Val"):
     return avg_loss, acc, f1, all_labels, all_preds, all_langs, all_vnames
 
 
-
+# construir el optimizador para el modelo de video
 def build_optimizer(model, cfg):
 
     backbone_params = [

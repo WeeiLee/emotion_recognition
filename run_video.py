@@ -15,6 +15,8 @@ from common.constants import EMOTION_LABELS
 
 
 def main():
+
+    # cargar la configuración del entrenamiento de video
     cfg = VideoConfig()
     set_seed(cfg.SEED)
 
@@ -23,15 +25,19 @@ def main():
     output_dir = Path(cfg.OUTPUT_DIR)
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    # cargar el CSV de metadatos y construir un DataFrame con los datos de video
     full_df = build_video_dataframe(cfg.CSV_PATH)
 
+    # dividir el DataFrame en conjuntos de entrenamiento, validación y prueba
     train_df = full_df[full_df["split"] == "train"].reset_index(drop=True)
     val_df = full_df[full_df["split"] == "val"].reset_index(drop=True)
     test_df = full_df[full_df["split"] == "test"].reset_index(drop=True)
 
+    # construir el modelo de video y el transformador de datos
     model, transform = build_video_model(cfg, device)
     model = model.to(device)
 
+    # crear los datasets de video para entrenamiento, validación y prueba
     train_dataset = VideoFrameDataset(train_df, cfg.LMDB_PATH, transform, cfg.CLIP_LEN)
     val_dataset = VideoFrameDataset(val_df, cfg.LMDB_PATH, transform, cfg.CLIP_LEN)
     test_dataset = VideoFrameDataset(test_df, cfg.LMDB_PATH, transform, cfg.CLIP_LEN)
@@ -71,8 +77,8 @@ def main():
         ckpt_path,
     )
 
-    best_ckpt = torch.load(ckpt_path, map_location=device)
-    model.load_state_dict(best_ckpt["model_state_dict"])
+    #best_ckpt = torch.load(ckpt_path, map_location=device)
+    #model.load_state_dict(best_ckpt["model_state_dict"])
 
     _, test_acc, test_f1, y_true, y_pred, y_langs, y_vnames = evaluate(
         model,
@@ -103,10 +109,6 @@ def main():
 
     del model
     gc.collect()
-
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
-
 
 if __name__ == "__main__":
     main()
